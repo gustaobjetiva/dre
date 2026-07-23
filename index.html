@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#05060c">
+<title>DRE · Grupo Objetiva</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:#05060c;color:#e7e9f2;font-family:-apple-system,'Segoe UI',Roboto,sans-serif;min-height:100vh;padding:18px 14px 40px}
+.orb{position:relative;width:56px;height:56px;margin:26px auto 14px}
+.orb .a{position:absolute;inset:0;border:2px solid rgba(124,92,255,.35);border-radius:50%}
+.orb .n{position:absolute;inset:20px;background:#7c5cff;border-radius:50%;box-shadow:0 0 18px rgba(124,92,255,.6)}
+h1{text-align:center;font-size:20px;letter-spacing:4px;font-weight:800}
+.sub{text-align:center;color:#8b90a5;font-size:11px;letter-spacing:2px;text-transform:uppercase;margin:4px 0 26px}
+.pinbox{max-width:300px;margin:0 auto;text-align:center}
+.pin{width:100%;height:54px;background:#10131f;border:1px solid #262b3d;border-radius:14px;color:#fff;font-size:26px;letter-spacing:10px;text-align:center;outline:none}
+.pin:focus{border-color:#7c5cff}
+.bt{width:100%;height:48px;margin-top:12px;background:#7c5cff;border:0;border-radius:13px;color:#fff;font-size:15px;font-weight:700;cursor:pointer}
+.err{color:#ff7b7b;font-size:12.5px;margin-top:10px;min-height:16px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;-webkit-overflow-scrolling:touch}
+.chip{flex:none;background:#10131f;border:1px solid #262b3d;border-radius:20px;padding:8px 14px;font-size:13px;color:#aab0c4;cursor:pointer;white-space:nowrap}
+.chip.on{background:rgba(124,92,255,.18);border-color:#7c5cff;color:#fff;font-weight:600}
+.big{background:#10131f;border:1px solid #262b3d;border-radius:18px;padding:18px;text-align:center;margin-bottom:12px}
+.big .r{font-size:34px;font-weight:800;letter-spacing:-1px}
+.big .l{color:#8b90a5;font-size:10px;letter-spacing:2px;text-transform:uppercase;margin-top:4px}
+.lin{display:flex;justify-content:space-between;align-items:center;background:#10131f;border:1px solid #1d2233;border-radius:12px;padding:12px 14px;margin-bottom:7px}
+.lin span{color:#aab0c4;font-size:13px}
+.lin b{font-size:14px;font-variant-numeric:tabular-nums}
+.tot{border-color:rgba(124,92,255,.4);background:rgba(124,92,255,.08)}
+.det{display:none;margin:-2px 0 8px;padding:8px 14px;background:#0b0e18;border-radius:0 0 12px 12px;border:1px solid #1d2233;border-top:0}
+.det div{display:flex;justify-content:space-between;padding:4px 0;font-size:12px;color:#8b90a5;border-bottom:1px dashed #1d2233}
+.det div:last-child{border-bottom:0}
+.det b{color:#cfd3e4;font-variant-numeric:tabular-nums;font-weight:600}
+.ver{color:#7c5cff;font-size:11px;cursor:pointer;margin-left:8px}
+.att{text-align:center;color:#565c72;font-size:11px;margin-top:14px}
+.bars{display:flex;gap:6px;align-items:flex-end;height:64px;margin:2px 2px 14px}
+.bar{flex:1;border-radius:5px 5px 0 0;min-height:3px}
+.barl{display:flex;gap:6px;margin:0 2px 16px}
+.barl span{flex:1;text-align:center;font-size:9px;color:#565c72}
+.alerta{background:rgba(255,196,87,.1);border:1px solid rgba(255,196,87,.3);border-radius:12px;padding:10px 14px;margin-bottom:10px;font-size:12px;color:#ffc457}
+.sair{position:fixed;top:10px;right:12px;color:#565c72;font-size:11px;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="sair" id="sair" style="display:none" onclick="sair()">sair</div>
+<div id="lock">
+  <div class="orb"><div class="a"></div><div class="n"></div></div>
+  <h1>DRE</h1><div class="sub">Grupo Objetiva · ASTRO</div>
+  <div class="pinbox">
+    <input class="pin" id="pin" inputmode="numeric" maxlength="6" placeholder="••••••">
+    <button class="bt" onclick="entrar()">Entrar</button>
+    <div class="err" id="perr"></div>
+  </div>
+</div>
+<div id="app" style="display:none">
+  <div class="chips" id="cEmp"></div>
+  <div class="chips" id="cMes"></div>
+  <div id="corpo"></div>
+  <div class="att" id="att"></div>
+</div>
+<script>
+var API="https://script.google.com/macros/s/AKfycbwLyEw5l0MvFGKriVY5b1QFTfG_lh-6pHif3xs-wTNQsrox7bRdDxPIkw_bc7_Mk9e8/exec";
+var PIN="",EMPS=[],EMP="",DADOS=null;
+
+function api(params){
+  var q=Object.keys(params).map(function(k){return k+"="+encodeURIComponent(params[k]);}).join("&");
+  return fetch(API+"?"+q).then(function(r){return r.json();});
+}
+function brl(v){var n=Number(v||0);return (n<0?"-":"")+"R$ "+Math.abs(n).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});}
+function kf(v){var n=Number(v||0),a=Math.abs(n),s=n<0?"-":"";
+  if(a>=1e6)return s+"R$ "+(a/1e6).toFixed(1).replace(".",",")+"mi";
+  if(a>=1e3)return s+"R$ "+Math.round(a/1e3)+"k";
+  return s+"R$ "+a.toFixed(0);}
+/* comparação com o mês anterior: verde quando foi BOM (receita subiu /
+   despesa caiu), vermelho quando foi ruim — igual ao dashboard do PC */
+function cmp(cur,prev,hb){
+  if(prev==null||!Number(prev))return "";
+  var a=hb?Number(cur||0):Math.abs(Number(cur||0)),p=hb?Number(prev):Math.abs(Number(prev));
+  if(!p)return "";
+  var ch=(a-p)/Math.abs(p)*100,up=ch>=0,good=hb?up:!up;
+  return ' <span style="color:'+(good?"#34d399":"#ff6b6b")+';font-size:11px;font-weight:700">'+(up?"&#9650;":"&#9660;")+Math.abs(ch).toFixed(0)+"%</span>";
+}
+function sair(){try{localStorage.removeItem("dre_pin");}catch(e){}location.reload();}
+function entrar(){
+  var p=document.getElementById("pin").value.trim();
+  if(p.length<4)return;
+  document.getElementById("perr").textContent="Conferindo...";
+  api({acao:"dreEscopo",pin:p}).then(function(r){
+    if(!r||!r.ok){document.getElementById("perr").textContent="PIN errado.";try{localStorage.removeItem("dre_pin");}catch(e){}return;}
+    PIN=p;EMPS=r.empresas||[];
+    try{localStorage.setItem("dre_pin",p);}catch(e){}
+    document.getElementById("lock").style.display="none";
+    document.getElementById("app").style.display="block";
+    document.getElementById("sair").style.display="block";
+    montaEmp();if(EMPS.length)abrir(EMPS[0]);
+  }).catch(function(){document.getElementById("perr").textContent="Sem internet? Tente de novo.";});
+}
+function montaEmp(){
+  var c=document.getElementById("cEmp");
+  c.style.display=EMPS.length>1?"flex":"none";
+  c.innerHTML=EMPS.map(function(e){return '<div class="chip'+(e===EMP?" on":"")+'" onclick="abrir(\''+e.replace(/'/g,"\\'")+'\')">'+e+"</div>";}).join("");
+}
+function abrir(emp){
+  EMP=emp;montaEmp();
+  document.getElementById("corpo").innerHTML='<div class="att">Carregando '+emp+"...</div>";
+  api({acao:"dreEmp",pin:PIN,empresa:emp}).then(function(r){
+    if(!r||!r.ok){document.getElementById("corpo").innerHTML='<div class="att">Sem acesso.</div>';return;}
+    DADOS=r;montaMes();
+  }).catch(function(){document.getElementById("corpo").innerHTML='<div class="att">Falhou. Tente de novo.</div>';});
+}
+function chavesOrd(){
+  return Object.keys(DADOS.meses||{}).sort(function(a,b){
+    return (a.slice(3)+a.slice(0,2))<(b.slice(3)+b.slice(0,2))?-1:1;});
+}
+/* "ANO" = soma de todos os meses (totais somados, contas mescladas) */
+function agg(){
+  var ms=chavesOrd(),t={rb:0,dd:0,rl:0,cu:0,lb:0,dp:0,res:0,rec:[],desp:[],cus:[]},mm={rec:{},desp:{},cus:{}};
+  ms.forEach(function(k){
+    var d=DADOS.meses[k]||{};
+    ["rb","dd","rl","cu","lb","dp","res"].forEach(function(c){t[c]+=Number(d[c]||0);});
+    ["rec","desp","cus"].forEach(function(c){(d[c]||[]).forEach(function(x){mm[c][x[0]]=(mm[c][x[0]]||0)+Number(x[1]||0);});});
+  });
+  ["rec","desp","cus"].forEach(function(c){t[c]=Object.keys(mm[c]).map(function(k){return [k,mm[c][k]];}).sort(function(a,b){return b[1]-a[1];});});
+  return t;
+}
+function montaMes(){
+  var ms=chavesOrd(),c=document.getElementById("cMes");
+  c.innerHTML=ms.map(function(m,i){return '<div class="chip" id="m'+i+'" onclick="ver('+i+')">'+m+"</div>";}).join("")
+    +'<div class="chip" id="mANO" onclick="ver(-1)">ANO</div>';
+  ver(ms.length-1);c.scrollLeft=c.scrollWidth;
+}
+function ver(i){
+  var ms=chavesOrd();
+  ms.forEach(function(_,j){var el=document.getElementById("m"+j);if(el)el.className="chip"+(j===i?" on":"");});
+  var ea=document.getElementById("mANO");if(ea)ea.className="chip"+(i===-1?" on":"");
+  var ano=(i===-1),m=ano?"ANO":ms[i];
+  var d=ano?agg():((DADOS.meses||{})[m]||{});
+  var dp_=(!ano&&i>0)?(DADOS.meses[ms[i-1]]||null):null;
+  var pos=Number(d.res||0)>=0;
+  var maxAbs=1;ms.forEach(function(k){var v=Math.abs(Number((DADOS.meses[k]||{}).res||0));if(v>maxAbs)maxAbs=v;});
+  var bars='<div class="bars">'+ms.map(function(k,j){
+      var v=Number((DADOS.meses[k]||{}).res||0);
+      var h=Math.max(4,Math.round(Math.abs(v)/maxAbs*60));
+      return '<div class="bar" style="height:'+h+'px;background:'+(v>=0?(j===i?"#34d399":"rgba(52,211,153,.35)"):(j===i?"#ff6b6b":"rgba(255,107,107,.35)"))+'" onclick="ver('+j+')"></div>';
+    }).join("")+"</div>"
+    +'<div class="barl">'+ms.map(function(k){return "<span>"+k.slice(0,2)+"</span>";}).join("")+"</div>";
+  var sub="";
+  if(dp_&&Number(dp_.res)){
+    var diff=Number(d.res||0)-Number(dp_.res);
+    sub='<div style="font-size:12px;color:#8b90a5;margin-top:6px">m&ecirc;s anterior '+kf(dp_.res)+" &middot; "+(diff>=0?"+":"-")+kf(Math.abs(diff))+cmp(d.res,dp_.res,true)+"</div>";
+  }
+  function linha(rot,chave,hb,cls,id,listaChave){
+    var v=d[chave],lista=listaChave?(d[listaChave]||[]):null,temDet=lista&&lista.length;
+    var pv=dp_?dp_[chave]:null;
+    var ant=(pv!=null&&Number(pv))?'<div style="font-size:10.5px;color:#565c72;margin-top:2px">m&ecirc;s ant. '+kf(pv)+cmp(v,pv,hb)+"</div>":"";
+    var pm={};if(dp_&&listaChave)(dp_[listaChave]||[]).forEach(function(x){pm[x[0]]=x[1];});
+    return '<div class="lin '+(cls||"")+'"><span>'+rot
+      +(temDet?'<span class="ver" onclick="tog(\''+id+'\')">ver contas</span>':"")
+      +ant+"</span><b>"+brl(v)+"</b></div>"
+      +(temDet?'<div class="det" id="'+id+'">'+lista.map(function(x){
+          var c2=pm[x[0]]?cmp(x[1],pm[x[0]],hb):(dp_?' <span style="color:#565c72;font-size:10px">novo</span>':"");
+          return "<div><span>"+x[0]+c2+"</span><b>"+brl(x[1])+"</b></div>";
+        }).join("")+"</div>":"");
+  }
+  /* alerta: a despesa que mais subiu vs mês anterior (mais de 20% e relevante) */
+  var al="";
+  if(dp_){
+    var pmap={};(dp_.desp||[]).forEach(function(x){pmap[x[0]]=x[1];});
+    var best=null;
+    (d.desp||[]).forEach(function(x){
+      var pv2=pmap[x[0]];
+      if(pv2&&pv2>0&&x[1]>500){var ch=(x[1]-pv2)/pv2*100;if(ch>20&&(!best||ch>best.ch))best={l:x[0],v:x[1],ch:ch};}
+    });
+    if(best)al='<div class="alerta">&#9888;&#65039; '+best.l.toLowerCase()+" subiu "+best.ch.toFixed(0)+"% vs m&ecirc;s anterior ("+brl(best.v)+")</div>";
+  }
+  document.getElementById("corpo").innerHTML=
+    '<div class="big"><div class="r" style="color:'+(pos?"#34d399":"#ff6b6b")+'">'+brl(d.res)+'</div><div class="l">Resultado de '+(ano?"2026 (ano todo)":m)+" &middot; "+EMP+"</div>"+sub+"</div>"
+    +bars+al
+    +linha("(+) Receita bruta","rb",true,"","dRec","rec")
+    +linha("(-) Dedu&ccedil;&otilde;es","dd",false)
+    +linha("(=) Receita l&iacute;quida","rl",true,"tot")
+    +linha("(-) Custos","cu",false,"","dCus","cus")
+    +linha("(=) Lucro bruto","lb",true,"tot")
+    +linha("(-) Despesas","dp",false,"","dDesp","desp")
+    +linha("(=) Resultado","res",true,"tot");
+  var q=Number(DADOS.quando||0);
+  document.getElementById("att").textContent=q?("Atualizado pelo ASTRO em "+new Date(q*1000).toLocaleString("pt-BR")):"";
+}
+function tog(id){var e=document.getElementById(id);if(e)e.style.display=e.style.display==="block"?"none":"block";}
+document.getElementById("pin").addEventListener("keydown",function(e){if(e.key==="Enter")entrar();});
+try{var s=localStorage.getItem("dre_pin");if(s){document.getElementById("pin").value=s;entrar();}}catch(e){}
+</script>
+</body>
+</html>
