@@ -21,9 +21,15 @@ h1{text-align:center;font-size:20px;letter-spacing:4px;font-weight:800}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;-webkit-overflow-scrolling:touch}
 .chip{flex:none;background:#10131f;border:1px solid #262b3d;border-radius:20px;padding:8px 14px;font-size:13px;color:#aab0c4;cursor:pointer;white-space:nowrap}
 .chip.on{background:rgba(124,92,255,.18);border-color:#7c5cff;color:#fff;font-weight:600}
+.chip.g{border-color:rgba(255,196,87,.45);color:#ffc457}
+.chip.g.on{background:rgba(255,196,87,.14);border-color:#ffc457;color:#ffc457;font-weight:700}
 .big{background:#10131f;border:1px solid #262b3d;border-radius:18px;padding:18px;text-align:center;margin-bottom:12px}
 .big .r{font-size:34px;font-weight:800;letter-spacing:-1px}
 .big .l{color:#8b90a5;font-size:10px;letter-spacing:2px;text-transform:uppercase;margin-top:4px}
+.duo{display:flex;gap:10px;margin-bottom:12px}
+.duo>div{flex:1;background:#10131f;border:1px solid #262b3d;border-radius:14px;padding:12px;text-align:center}
+.duo .v{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
+.duo .t{color:#8b90a5;font-size:9.5px;letter-spacing:1.5px;text-transform:uppercase;margin-top:3px}
 .lin{display:flex;justify-content:space-between;align-items:center;background:#10131f;border:1px solid #1d2233;border-radius:12px;padding:12px 14px;margin-bottom:7px}
 .lin span{color:#aab0c4;font-size:13px}
 .lin b{font-size:14px;font-variant-numeric:tabular-nums}
@@ -39,7 +45,21 @@ h1{text-align:center;font-size:20px;letter-spacing:4px;font-weight:800}
 .barl{display:flex;gap:6px;margin:0 2px 16px}
 .barl span{flex:1;text-align:center;font-size:9px;color:#565c72}
 .alerta{background:rgba(255,196,87,.1);border:1px solid rgba(255,196,87,.3);border-radius:12px;padding:10px 14px;margin-bottom:10px;font-size:12px;color:#ffc457}
-.sair{position:fixed;top:10px;right:12px;color:#565c72;font-size:11px;cursor:pointer}
+.sair{position:fixed;top:10px;right:12px;color:#565c72;font-size:11px;cursor:pointer;z-index:5}
+/* ranking do grupo */
+.rk{background:#10131f;border:1px solid #1d2233;border-radius:14px;padding:12px 14px 10px;margin-bottom:8px;cursor:pointer;position:relative;overflow:hidden}
+.rk .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.rk .nm{font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px;min-width:0}
+.rk .nm small{color:#565c72;font-weight:600;font-size:11px;width:18px;flex-shrink:0}
+.rk .vals{text-align:right;flex-shrink:0}
+.rk .res{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
+.rk .mg{font-size:10px;color:#8b90a5;margin-top:1px}
+.rk .trilha{height:5px;background:#1a1f30;border-radius:4px;margin-top:9px;overflow:hidden}
+.rk .fill{height:100%;border-radius:4px}
+.resumo{display:flex;gap:8px;justify-content:center;margin-bottom:12px;flex-wrap:wrap}
+.pill{background:#10131f;border:1px solid #262b3d;border-radius:20px;padding:6px 13px;font-size:12px;color:#aab0c4}
+.pill b{font-weight:800}
+.secT{color:#8b90a5;font-size:10px;letter-spacing:2px;text-transform:uppercase;font-weight:700;margin:14px 2px 8px}
 </style>
 </head>
 <body>
@@ -61,7 +81,7 @@ h1{text-align:center;font-size:20px;letter-spacing:4px;font-weight:800}
 </div>
 <script>
 var API="https://script.google.com/macros/s/AKfycbwLyEw5l0MvFGKriVY5b1QFTfG_lh-6pHif3xs-wTNQsrox7bRdDxPIkw_bc7_Mk9e8/exec";
-var PIN="",EMPS=[],EMP="",DADOS=null;
+var PIN="",EMPS=[],EMP="",DADOS=null,GDATA=null,MODO="emp";
 
 function api(params){
   var q=Object.keys(params).map(function(k){return k+"="+encodeURIComponent(params[k]);}).join("&");
@@ -93,16 +113,98 @@ function entrar(){
     document.getElementById("lock").style.display="none";
     document.getElementById("app").style.display="block";
     document.getElementById("sair").style.display="block";
-    montaEmp();if(EMPS.length)abrir(EMPS[0]);
+    if(EMPS.length>1)abrirGrupo();else if(EMPS.length)abrir(EMPS[0]);
   }).catch(function(){document.getElementById("perr").textContent="Sem internet? Tente de novo.";});
 }
 function montaEmp(){
   var c=document.getElementById("cEmp");
   c.style.display=EMPS.length>1?"flex":"none";
-  c.innerHTML=EMPS.map(function(e){return '<div class="chip'+(e===EMP?" on":"")+'" onclick="abrir(\''+e.replace(/'/g,"\\'")+'\')">'+e+"</div>";}).join("");
+  c.innerHTML=(EMPS.length>1?'<div class="chip g'+(MODO==="grupo"?" on":"")+'" onclick="abrirGrupo()">&#9733; GRUPO</div>':"")
+    +EMPS.map(function(e){return '<div class="chip'+(MODO==="emp"&&e===EMP?" on":"")+'" onclick="abrir(\''+e.replace(/'/g,"\\'")+'\')">'+e+"</div>";}).join("");
 }
+
+/* ═══════════ VISÃO DO CHEFE: o grupo inteiro num painel ═══════════ */
+function abrirGrupo(){
+  MODO="grupo";EMP="";montaEmp();
+  document.getElementById("corpo").innerHTML='<div class="att">Carregando o grupo...</div>';
+  if(GDATA){montaMesG();return;}
+  api({acao:"dreGrupo",pin:PIN}).then(function(r){
+    if(!r||!r.ok){document.getElementById("corpo").innerHTML='<div class="att">Sem acesso ao painel do grupo.</div>';return;}
+    GDATA=r;montaMesG();
+  }).catch(function(){document.getElementById("corpo").innerHTML='<div class="att">Falhou. Tente de novo.</div>';});
+}
+function mesesG(){
+  var s={};Object.keys(GDATA.empresas||{}).forEach(function(e){
+    Object.keys(GDATA.empresas[e]).forEach(function(m){s[m]=1;});});
+  return Object.keys(s).sort(function(a,b){return (a.slice(3)+a.slice(0,2))<(b.slice(3)+b.slice(0,2))?-1:1;});
+}
+function totEmp(e,m){ // totais de uma empresa no mês (ou ANO somado)
+  var ms=GDATA.empresas[e]||{};
+  if(m!=="ANO")return ms[m]||null;
+  var t=null;Object.keys(ms).forEach(function(k){
+    if(!t)t={rb:0,dd:0,rl:0,cu:0,lb:0,dp:0,res:0};
+    ["rb","dd","rl","cu","lb","dp","res"].forEach(function(c){t[c]+=Number(ms[k][c]||0);});});
+  return t;
+}
+function montaMesG(){
+  var ms=mesesG(),c=document.getElementById("cMes");
+  c.innerHTML=ms.map(function(m,i){return '<div class="chip" id="gm'+i+'" onclick="verG('+i+')">'+m+"</div>";}).join("")
+    +'<div class="chip" id="gmANO" onclick="verG(-1)">ANO</div>';
+  verG(ms.length-1);c.scrollLeft=c.scrollWidth;
+}
+function verG(i){
+  var ms=mesesG();
+  ms.forEach(function(_,j){var el=document.getElementById("gm"+j);if(el)el.className="chip"+(j===i?" on":"");});
+  var ea=document.getElementById("gmANO");if(ea)ea.className="chip"+(i===-1?" on":"");
+  var ano=(i===-1),m=ano?"ANO":ms[i],mAnt=(!ano&&i>0)?ms[i-1]:null;
+  var emps=Object.keys(GDATA.empresas||{});
+  var rows=[],tot={res:0,rl:0,gasto:0},totAnt=0,temAnt=false;
+  emps.forEach(function(e){
+    var d=totEmp(e,m);if(!d)return;
+    var da=mAnt?totEmp(e,mAnt):null;
+    rows.push({e:e,res:Number(d.res||0),rl:Number(d.rl||0),ant:da?Number(da.res||0):null});
+    tot.res+=Number(d.res||0);tot.rl+=Number(d.rl||0);
+    tot.gasto+=Math.abs(Number(d.cu||0))+Math.abs(Number(d.dp||0));
+    if(da){totAnt+=Number(da.res||0);temAnt=true;}
+  });
+  rows.sort(function(a,b){return b.res-a.res;});
+  var lucro=rows.filter(function(r){return r.res>=0;}).length,prej=rows.length-lucro;
+  var maxAbs=1;rows.forEach(function(r){if(Math.abs(r.res)>maxAbs)maxAbs=Math.abs(r.res);});
+  var pos=tot.res>=0;
+  var sub="";
+  if(temAnt&&totAnt){
+    var diff=tot.res-totAnt;
+    sub='<div style="font-size:12px;color:#8b90a5;margin-top:6px">m&ecirc;s anterior '+kf(totAnt)+" &middot; "+(diff>=0?"+":"-")+kf(Math.abs(diff))+cmp(tot.res,totAnt,true)+"</div>";
+  }
+  var html=
+    '<div class="big"><div class="r" style="color:'+(pos?"#34d399":"#ff6b6b")+'">'+brl(tot.res)+'</div>'
+    +'<div class="l">Resultado do grupo &middot; '+(ano?"2026 (ano todo)":m)+"</div>"+sub+"</div>"
+    +'<div class="duo">'
+    +'<div><div class="v" style="color:#34d399">'+kf(tot.rl)+'</div><div class="t">Receita l&iacute;quida</div></div>'
+    +'<div><div class="v" style="color:#ff6b6b">'+kf(-tot.gasto)+'</div><div class="t">Custos + despesas</div></div>'
+    +'<div><div class="v">'+(tot.rl>0?(tot.res/tot.rl*100).toFixed(1).replace(".",",")+"%":"&ndash;")+'</div><div class="t">Margem</div></div>'
+    +'</div>'
+    +'<div class="resumo"><div class="pill" style="border-color:rgba(52,211,153,.4)">&#128994; <b>'+lucro+'</b> no lucro</div>'
+    +'<div class="pill" style="border-color:rgba(255,107,107,.4)">&#128308; <b>'+prej+'</b> no preju&iacute;zo</div></div>'
+    +'<div class="secT">Ranking das empresas &middot; toque para abrir</div>'
+    +rows.map(function(r,j){
+      var rpos=r.res>=0,marg=(r.rl>0&&r.res!==0)?(r.res/r.rl*100).toFixed(1).replace(".",",")+"% de margem":"";
+      var w=Math.max(3,Math.round(Math.abs(r.res)/maxAbs*100));
+      return '<div class="rk" onclick="abrir(\''+r.e.replace(/'/g,"\\'")+'\')">'
+        +'<div class="top"><div class="nm"><small>'+(j+1)+'&ordm;</small> '+r.e+'</div>'
+        +'<div class="vals"><div class="res" style="color:'+(rpos?"#34d399":"#ff6b6b")+'">'+kf(r.res)+cmp(r.res,r.ant,true)+'</div>'
+        +'<div class="mg">'+marg+'</div></div></div>'
+        +'<div class="trilha"><div class="fill" style="width:'+w+'%;background:'+(rpos?"#34d399":"#ff6b6b")+'"></div></div>'
+        +'</div>';
+    }).join("");
+  document.getElementById("corpo").innerHTML=html;
+  var q=Number(GDATA.quando||0);
+  document.getElementById("att").textContent=q?("Atualizado pelo ASTRO em "+new Date(q*1000).toLocaleString("pt-BR")):"";
+}
+
+/* ═══════════ DETALHE DE UMA EMPRESA ═══════════ */
 function abrir(emp){
-  EMP=emp;montaEmp();
+  MODO="emp";EMP=emp;montaEmp();
   document.getElementById("corpo").innerHTML='<div class="att">Carregando '+emp+"...</div>";
   api({acao:"dreEmp",pin:PIN,empresa:emp}).then(function(r){
     if(!r||!r.ok){document.getElementById("corpo").innerHTML='<div class="att">Sem acesso.</div>';return;}
