@@ -39,6 +39,30 @@ h1{text-align:center;font-size:20px;letter-spacing:4px;font-weight:800}
 .det div:last-child{border-bottom:0}
 .det b{color:#cfd3e4;font-variant-numeric:tabular-nums;font-weight:600}
 .ver{color:#7c5cff;font-size:11px;cursor:pointer;margin-left:8px}
+/* linha com detalhe: a LINHA INTEIRA abre (alvo grande no dedo) e a seta avisa
+   que dá pra tocar. Antes era um "ver contas" de 11px que ninguém enxergava. */
+.lin.temdet{cursor:pointer}
+.lin.temdet:active{background:#151a2b}
+.lin.aberta{border-color:rgba(124,92,255,.45);border-bottom-left-radius:0;border-bottom-right-radius:0;margin-bottom:0}
+.cev{display:inline-block;margin-left:7px;color:#7c5cff;font-size:15px;line-height:1;transition:transform .18s;transform:translateY(1px)}
+.lin.aberta .cev{transform:rotate(90deg) translateX(1px)}
+.tap{color:#7c5cff;font-size:10.5px;letter-spacing:.4px;margin-left:7px}
+.pbar{height:3px;border-radius:2px;background:rgba(124,92,255,.45);margin-top:3px}
+.det div{flex-wrap:wrap}
+.det .pw{flex:0 0 100%}
+/* Entrou / Saiu / Sobrou: o que qualquer pessoa entende, em 3 números.
+   O DRE técnico (receita bruta, deduções, lucro bruto) fica atrás de um toque. */
+.tri{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.tri .c{background:#10131f;border:1px solid #1d2233;border-radius:14px;padding:13px 14px}
+.tri .c.full{grid-column:1/-1}
+.tri .k{color:#8b90a5;font-size:10px;letter-spacing:1.6px;text-transform:uppercase}
+.tri .n{font-size:21px;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums}
+.tri .c.full .n{font-size:26px}
+.tri .s{font-size:10.5px;color:#565c72;margin-top:2px}
+.tri .c.tap2{cursor:pointer}
+.tri .c.tap2:active{background:#151a2b}
+.mais{text-align:center;color:#7c5cff;font-size:12.5px;padding:11px;cursor:pointer;
+      border:1px dashed rgba(124,92,255,.35);border-radius:12px;margin:2px 0 10px}
 .att{text-align:center;color:#565c72;font-size:11px;margin-top:14px}
 .bars{display:flex;gap:6px;align-items:flex-end;height:64px;margin:2px 2px 14px}
 .bar{flex:1;border-radius:5px 5px 0 0;min-height:3px}
@@ -257,39 +281,92 @@ function ver(i){
     var pv=dp_?dp_[chave]:null;
     var ant=(pv!=null&&Number(pv))?'<div style="font-size:10.5px;color:#565c72;margin-top:2px">m&ecirc;s ant. '+kf(pv)+cmp(v,pv,hb)+"</div>":"";
     var pm={};if(dp_&&listaChave)(dp_[listaChave]||[]).forEach(function(x){pm[x[0]]=x[1];});
-    return '<div class="lin '+(cls||"")+'"><span>'+rot
-      +(temDet?'<span class="ver" onclick="tog(\''+id+'\')">ver contas</span>':"")
+    // a linha INTEIRA abre/fecha quando tem detalhe (alvo grande no celular)
+    var mx=1;if(temDet)lista.forEach(function(x){var a=Math.abs(Number(x[1])||0);if(a>mx)mx=a;});
+    return '<div class="lin '+(cls||"")+(temDet?" temdet":"")+'"'
+      +(temDet?' id="L'+id+'" onclick="tog(\''+id+'\')"':"")+'><span>'+rot
+      +(temDet?'<span class="tap">'+lista.length+' contas</span><span class="cev">&#8250;</span>':"")
       +ant+"</span><b>"+brl(v)+"</b></div>"
       +(temDet?'<div class="det" id="'+id+'">'+lista.map(function(x){
           var c2=pm[x[0]]?cmp(x[1],pm[x[0]],hb):(dp_?' <span style="color:#565c72;font-size:10px">novo</span>':"");
-          return "<div><span>"+x[0]+c2+"</span><b>"+brl(x[1])+"</b></div>";
+          var w=Math.max(2,Math.round(Math.abs(Number(x[1])||0)/mx*100));
+          return "<div><span>"+x[0]+c2+"</span><b>"+brl(x[1])+"</b>"
+            +'<span class="pw"><div class="pbar" style="width:'+w+'%"></div></span></div>';
         }).join("")+"</div>":"");
   }
-  /* alerta: a despesa que mais subiu vs mês anterior (mais de 20% e relevante) */
+  /* A despesa que mais subiu — em REAIS, não em %. Quando o mês anterior teve
+     um valor mínimo a % explodia ("subiu 1327650%") e virava ruído: o que
+     importa é quanto dinheiro a mais saiu. A % só aparece quando diz algo. */
   var al="";
   if(dp_){
     var pmap={};(dp_.desp||[]).forEach(function(x){pmap[x[0]]=x[1];});
     var best=null;
     (d.desp||[]).forEach(function(x){
-      var pv2=pmap[x[0]];
-      if(pv2&&pv2>0&&x[1]>500){var ch=(x[1]-pv2)/pv2*100;if(ch>20&&(!best||ch>best.ch))best={l:x[0],v:x[1],ch:ch};}
+      var pv2=pmap[x[0]]||0,dif=x[1]-pv2;
+      if(x[1]>500&&dif>500&&(!best||dif>best.dif))best={l:x[0],v:x[1],pv:pv2,dif:dif};
     });
-    if(best)al='<div class="alerta">&#9888;&#65039; '+best.l.toLowerCase()+" subiu "+best.ch.toFixed(0)+"% vs m&ecirc;s anterior ("+brl(best.v)+")</div>";
+    if(best){
+      var pc=(best.pv>200)?" ("+((best.dif/best.pv)*100).toFixed(0)+"% a mais)"
+                          :(best.pv?"":" &mdash; n&atilde;o teve m&ecirc;s passado");
+      al='<div class="alerta">&#9888;&#65039; <b>'+best.l.toLowerCase()+"</b> saiu "
+        +brl(best.dif)+" a mais que no m&ecirc;s passado"+pc+" &middot; total "+brl(best.v)+"</div>";
+    }
   }
+  /* ENTROU / SAIU / SOBROU — o que qualquer um entende, sem saber contabilidade.
+     "Saiu" junta custos + despesas numa lista só (é tudo dinheiro saindo). */
+  var saiu=Math.abs(Number(d.cu||0))+Math.abs(Number(d.dp||0));
+  var lsai=[];(d.cus||[]).concat(d.desp||[]).forEach(function(x){
+    lsai.push([x[0],Math.abs(Number(x[1])||0)]);});
+  lsai.sort(function(a,b){return b[1]-a[1];});
+  var mxs=1;lsai.forEach(function(x){if(x[1]>mxs)mxs=x[1];});
+  var mxe=1;(d.rec||[]).forEach(function(x){var a=Math.abs(Number(x[1])||0);if(a>mxe)mxe=a;});
+  function det2(id,lista,mx){
+    return '<div class="det" id="'+id+'">'+lista.map(function(x){
+      var w=Math.max(2,Math.round(Math.abs(Number(x[1])||0)/mx*100));
+      return "<div><span>"+x[0]+"</span><b>"+brl(x[1])+"</b>"
+        +'<span class="pw"><div class="pbar" style="width:'+w+'%"></div></span></div>';
+    }).join("")+"</div>";
+  }
+  var tri='<div class="tri">'
+    +'<div class="c tap2" id="LtEnt" onclick="tog(\'tEnt\')"><div class="k">Entrou</div>'
+    +'<div class="n" style="color:#34d399">'+brl(d.rl)+"</div>"
+    +'<div class="s">'+((d.rec||[]).length)+" contas &#8250;</div></div>"
+    +'<div class="c tap2" id="LtSai" onclick="tog(\'tSai\')"><div class="k">Saiu</div>'
+    +'<div class="n" style="color:#ff6b6b">'+brl(saiu)+"</div>"
+    +'<div class="s">'+lsai.length+" contas &#8250;</div></div>"
+    +'<div class="c full"><div class="k">Sobrou</div>'
+    +'<div class="n" style="color:'+(pos?"#34d399":"#ff6b6b")+'">'+brl(d.res)+"</div>"
+    +'<div class="s">'+(pos?"lucro":"preju&iacute;zo")+" em "+(ano?"2026":m)+"</div></div></div>"
+    +det2("tEnt",(d.rec||[]),mxe)+det2("tSai",lsai,mxs);
   document.getElementById("corpo").innerHTML=
     '<div class="big"><div class="r" style="color:'+(pos?"#34d399":"#ff6b6b")+'">'+brl(d.res)+'</div><div class="l">Resultado de '+(ano?"2026 (ano todo)":m)+" &middot; "+EMP+"</div>"+sub+"</div>"
-    +bars+al
+    +bars+al+tri
+    +'<div class="mais" id="btMais" onclick="togDre()">ver DRE completo &#8250;</div>'
+    +'<div id="dreFull" style="display:none">'
     +linha("(+) Receita bruta","rb",true,"","dRec","rec")
     +linha("(-) Dedu&ccedil;&otilde;es","dd",false)
     +linha("(=) Receita l&iacute;quida","rl",true,"tot")
     +linha("(-) Custos","cu",false,"","dCus","cus")
     +linha("(=) Lucro bruto","lb",true,"tot")
     +linha("(-) Despesas","dp",false,"","dDesp","desp")
-    +linha("(=) Resultado","res",true,"tot");
+    +linha("(=) Resultado","res",true,"tot")+"</div>";
   var q=Number(DADOS.quando||0);
   document.getElementById("att").textContent=q?("Atualizado pelo ASTRO em "+new Date(q*1000).toLocaleString("pt-BR")):"";
 }
-function tog(id){var e=document.getElementById(id);if(e)e.style.display=e.style.display==="block"?"none":"block";}
+function tog(id){
+  var e=document.getElementById(id),l=document.getElementById("L"+id);
+  if(!e)return;
+  var ab=e.style.display!=="block";
+  e.style.display=ab?"block":"none";
+  if(l)l.className=l.className.replace(" aberta","")+(ab?" aberta":"");
+}
+function togDre(){
+  var e=document.getElementById("dreFull"),b=document.getElementById("btMais");
+  if(!e)return;
+  var ab=e.style.display!=="block";
+  e.style.display=ab?"block":"none";
+  if(b)b.innerHTML=ab?"esconder DRE completo &#8249;":"ver DRE completo &#8250;";
+}
 document.getElementById("pin").addEventListener("keydown",function(e){if(e.key==="Enter")entrar();});
 try{var s=localStorage.getItem("dre_pin");if(s){document.getElementById("pin").value=s;entrar();}}catch(e){}
 </script>
